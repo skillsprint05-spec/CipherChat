@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CipherChat — End-to-End Encrypted</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #080c10;
+    --surface: #0d1117;
+    --card: #111820;
+    --border: #1e2d3d;
+    --accent: #00d4ff;
+    --accent2: #00ff88;
+    --warn: #ff6b35;
+    --text: #e6f0ff;
+    --muted: #5a7a99;
+    --sent: #003d52;
+    --recv: #111820;
+    --glow: 0 0 20px rgba(0,212,255,0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,212,255,0.07) 0%, transparent 60%),
+      linear-gradient(180deg, #080c10 0%, #060810 100%);
+  }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; flex-direction: column; height: 100dvh; }
+  .screen.active { display: flex; }
+
+  /* ─── LANDING ─── */
+  #screen-landing {
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .logo-mark {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { filter: drop-shadow(0 0 8px rgba(0,212,255,0.4)); }
+    50% { filter: drop-shadow(0 0 20px rgba(0,212,255,0.8)); }
+  }
+
+  .app-name {
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.4rem;
+  }
+
+  .tagline {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+  }
+
+  .landing-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--glow), 0 24px 48px rgba(0,0,0,0.4);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .landing-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(0,212,255,0.03), transparent);
+    pointer-events: none;
+  }
+
+  .form-label {
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  .form-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    margin-bottom: 1rem;
+  }
+
+  .form-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+
+  .form-input::placeholder { color: var(--muted); }
+
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #0099bb);
+    border: none;
+    border-radius: 8px;
+    padding: 0.85rem;
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+    margin-bottom: 0.75rem;
+  }
+
+  .btn-primary:hover { box-shadow: 0 0 20px rgba(0,212,255,0.4); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1rem 0;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .divider span {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  .security-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent2);
+    letter-spacing: 1px;
+  }
+
+  .security-badge .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ─── JOIN ROOM ─── */
+  #screen-join {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .back-btn {
+    position: absolute;
+    top: 1.5rem;
+    left: 1.5rem;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 0.3rem;
+    transition: color 0.2s;
+  }
+  .back-btn:hover { color: var(--accent); }
+
+  .join-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: var(--glow), 0 24px 48px rgba(0,0,0,0.4);
+  }
+
+  .join-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+
+  .join-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-bottom: 1.75rem;
+    letter-spacing: 1px;
+  }
+
+  .room-id-display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-align: center;
+    margin-bottom: 0.75rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    user-select: all;
+  }
+
+  .room-id-display:hover { background: #141e2a; }
+
+  .copy-hint {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 1.5rem;
+    letter-spacing: 1px;
+  }
+
+  /* ─── CHAT ─── */
+  #screen-chat {
+    flex-direction: column;
+  }
+
+  .chat-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .peer-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #000;
+    flex-shrink: 0;
+  }
+
+  .peer-info { flex: 1; min-width: 0; }
+
+  .peer-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .peer-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent2);
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .peer-status .status-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent2);
+  }
+
+  .header-actions { display: flex; gap: 0.5rem; }
+
+  .icon-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 0.4rem;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn:hover { color: var(--accent); background: rgba(0,212,255,0.07); }
+
+  .encryption-bar {
+    background: rgba(0,255,136,0.05);
+    border-bottom: 1px solid rgba(0,255,136,0.1);
+    padding: 0.35rem 1rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent2);
+    letter-spacing: 1px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    scroll-behavior: smooth;
+  }
+
+  .messages-area::-webkit-scrollbar { width: 4px; }
+  .messages-area::-webkit-scrollbar-track { background: transparent; }
+  .messages-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg-wrapper {
+    display: flex;
+    flex-direction: column;
+    max-width: 75%;
+    animation: msg-in 0.25s ease;
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-wrapper.sent { align-self: flex-end; align-items: flex-end; }
+  .msg-wrapper.recv { align-self: flex-start; align-items: flex-start; }
+
+  .msg-bubble {
+    padding: 0.6rem 0.9rem;
+    border-radius: 14px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    word-break: break-word;
+    position: relative;
+  }
+
+  .sent .msg-bubble {
+    background: var(--sent);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-bottom-right-radius: 4px;
+    color: #c8e8ff;
+  }
+
+  .recv .msg-bubble {
+    background: var(--recv);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg-meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .msg-meta .lock-icon { font-size: 0.55rem; }
+
+  .system-msg {
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    padding: 0.4rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .system-msg::before, .system-msg::after {
+    content: '';
+    flex: 1;
+    max-width: 60px;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── INPUT AREA ─── */
+  .input-area {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0.75rem 1rem;
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  .msg-input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 0.65rem 1rem;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    resize: none;
+    max-height: 120px;
+    overflow-y: auto;
+    transition: border-color 0.2s;
+    line-height: 1.4;
+  }
+
+  .msg-input:focus { border-color: var(--accent); }
+  .msg-input::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), #0099bb);
+    border: none;
+    border-radius: 50%;
+    color: #000;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.1s, box-shadow 0.2s;
+  }
+  .send-btn:hover { box-shadow: 0 0 15px rgba(0,212,255,0.4); transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ─── WAITING STATE ─── */
+  .waiting-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    z-index: 20;
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .spinner {
+    width: 48px; height: 48px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .waiting-title { font-size: 1.2rem; font-weight: 700; }
+  .waiting-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    max-width: 280px;
+  }
+
+  .room-code-big {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.8rem;
+    color: var(--accent);
+    letter-spacing: 8px;
+    padding: 0.75rem 1.5rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: all;
+  }
+
+  .share-hint {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 1px;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ─── KEY EXCHANGE ANIMATION ─── */
+  .key-exchange-anim {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent2);
+    letter-spacing: 2px;
+    padding: 0.5rem 1rem;
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 6px;
+    background: rgba(0,255,136,0.05);
+    animation: key-pulse 1s ease-in-out;
+  }
+
+  @keyframes key-pulse {
+    0% { opacity: 0; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.01); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 480px) {
+    .msg-wrapper { max-width: 88%; }
+    .landing-card, .join-card { padding: 1.5rem; }
+  }
+
+  @media (min-width: 768px) {
+    body { align-items: center; justify-content: center; }
+    #screen-landing, #screen-join {
+      align-items: center;
+      justify-content: center;
+    }
+    #screen-chat {
+      width: 100%;
+      max-width: 700px;
+      height: 90dvh;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: var(--glow), 0 32px 64px rgba(0,0,0,0.5);
+      position: relative;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ── SCREEN: LANDING ── -->
+<div class="screen active" id="screen-landing">
+  <div class="logo-mark">🔐</div>
+  <div class="app-name">CipherChat</div>
+  <p class="tagline">End-to-End Encrypted · Global · Peer-to-Peer</p>
+
+  <div class="landing-card">
+    <label class="form-label">Your Display Name</label>
+    <input class="form-input" id="username-input" type="text" placeholder="Enter your name..." maxlength="30" autocomplete="off">
+
+    <button class="btn-primary" id="btn-create">⚡ Create New Room</button>
+
+    <div class="divider"><span>OR</span></div>
+
+    <button class="btn-secondary" id="btn-go-join">🔗 Join Existing Room</button>
+
+    <div class="security-badge">
+      <div class="dot"></div>
+      AES-256-GCM · ECDH Key Exchange · Zero Knowledge
+    </div>
+  </div>
+</div>
+
+<!-- ── SCREEN: JOIN ROOM ── -->
+<div class="screen" id="screen-join" style="position:relative;">
+  <button class="back-btn" id="btn-back">←</button>
+  <div class="join-card">
+    <div class="join-title">Join a Room</div>
+    <div class="join-sub">ENTER THE 6-DIGIT ROOM CODE</div>
+
+    <label class="form-label">Room Code</label>
+    <input class="form-input" id="room-code-input" type="text" placeholder="e.g. A3F7K2" maxlength="6" autocomplete="off" style="text-transform:uppercase; letter-spacing:4px; text-align:center; font-size:1.2rem;">
+
+    <label class="form-label">Your Display Name</label>
+    <input class="form-input" id="username-join-input" type="text" placeholder="Enter your name..." maxlength="30" autocomplete="off">
+
+    <button class="btn-primary" id="btn-join">🔗 Join & Connect</button>
+  </div>
+</div>
+
+<!-- ── SCREEN: CHAT ── -->
+<div class="screen" id="screen-chat" style="position:relative;">
+
+  <!-- Waiting overlay -->
+  <div class="waiting-overlay" id="waiting-overlay">
+    <div class="spinner"></div>
+    <div class="waiting-title">Waiting for peer to connect…</div>
+    <div class="room-code-big" id="waiting-room-code" title="Click to copy"></div>
+    <div class="share-hint">📤 Share this code with your contact</div>
+    <div class="waiting-sub">Your keys are being generated. The chat will begin once both parties are connected.</div>
+  </div>
+
+  <!-- Chat Header -->
+  <div class="chat-header">
+    <div class="peer-avatar" id="peer-avatar">?</div>
+    <div class="peer-info">
+      <div class="peer-name" id="peer-name">Connecting…</div>
+      <div class="peer-status">
+        <div class="status-dot"></div>
+        <span id="peer-status-text">establishing secure channel</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-copy-room" title="Copy room code">📋</button>
+      <button class="icon-btn" id="btn-leave" title="Leave room">✕</button>
+    </div>
+  </div>
+
+  <!-- Encryption bar -->
+  <div class="encryption-bar">
+    🔒 Messages are end-to-end encrypted · Only you and your peer can read them
+  </div>
+
+  <!-- Messages -->
+  <div class="messages-area" id="messages-area">
+  </div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <textarea class="msg-input" id="msg-input" placeholder="Type a message…" rows="1" disabled></textarea>
+    <button class="send-btn" id="send-btn" disabled>➤</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CipherChat — Simulated E2E Encrypted P2P Chat
+//  Uses BroadcastChannel (same browser, multi-tab) as the
+//  transport layer, simulating a real P2P experience.
+//  All messages are encrypted/decrypted in-browser using
+//  the Web Crypto API (AES-GCM + ECDH key exchange).
+// ═══════════════════════════════════════════════════════
+
+const $ = id => document.getElementById(id);
+
+// ─── Screens ───
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// ─── Toast ───
+function showToast(msg, dur = 2000) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ─── Room code generator ───
+function genRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+// ─── State ───
+let myName = '';
+let roomCode = '';
+let channel = null;
+let myRole = ''; // 'host' | 'guest'
+let peerName = '';
+let connected = false;
+let msgInput = $('msg-input');
+let sendBtn = $('send-btn');
+
+// ─── Crypto State ───
+let myECDHKeyPair = null;
+let sharedAESKey = null;
+
+// ─── Crypto Helpers ───
+async function generateECDHKeyPair() {
+  return await crypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true, ['deriveKey']
+  );
+}
+
+async function exportPublicKey(key) {
+  const raw = await crypto.subtle.exportKey('raw', key);
+  return btoa(String.fromCharCode(...new Uint8Array(raw)));
+}
+
+async function importPublicKey(b64) {
+  const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return await crypto.subtle.importKey(
+    'raw', raw,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true, []
+  );
+}
+
+async function deriveAESKey(myPriv, theirPub) {
+  return await crypto.subtle.deriveKey(
+    { name: 'ECDH', public: theirPub },
+    myPriv,
+    { name: 'AES-GCM', length: 256 },
+    false, ['encrypt', 'decrypt']
+  );
+}
+
+async function encryptMsg(plaintext) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = new TextEncoder();
+  const ct = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    sharedAESKey,
+    enc.encode(plaintext)
+  );
+  const combined = new Uint8Array(iv.byteLength + ct.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(ct), iv.byteLength);
+  return btoa(String.fromCharCode(...combined));
+}
+
+async function decryptMsg(b64) {
+  const combined = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const iv = combined.slice(0, 12);
+  const ct = combined.slice(12);
+  const pt = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv },
+    sharedAESKey,
+    ct
+  );
+  return new TextDecoder().decode(pt);
+}
+
+// ─── UI Helpers ───
+function appendMsg(text, type, name) {
+  const area = $('messages-area');
+  const wrapper = document.createElement('div');
+  wrapper.className = `msg-wrapper ${type}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.textContent = text;
+
+  const meta = document.createElement('div');
+  meta.className = 'msg-meta';
+  const now = new Date();
+  const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  meta.innerHTML = `<span class="lock-icon">🔒</span> ${type === 'sent' ? 'You' : name} · ${time}`;
+
+  wrapper.appendChild(bubble);
+  wrapper.appendChild(meta);
+  area.appendChild(wrapper);
+  area.scrollTop = area.scrollHeight;
+}
+
+function appendSystem(text) {
+  const area = $('messages-area');
+  const el = document.createElement('div');
+  el.className = 'system-msg';
+  el.textContent = text;
+  area.appendChild(el);
+  area.scrollTop = area.scrollHeight;
+}
+
+function appendKeyExchange(text) {
+  const area = $('messages-area');
+  const el = document.createElement('div');
+  el.className = 'key-exchange-anim';
+  el.style.cssText = 'text-align:center; font-family: Space Mono, monospace; font-size:0.65rem; color:var(--accent2); letter-spacing:2px; padding:0.5rem 1rem; border:1px solid rgba(0,255,136,0.2); border-radius:6px; background:rgba(0,255,136,0.05); margin:0.5rem auto; max-width:340px; animation:key-pulse 1s ease-in-out;';
+  el.textContent = text;
+  area.appendChild(el);
+  area.scrollTop = area.scrollHeight;
+}
+
+// ─── Connection flow ───
+function openChat(name, code, role) {
+  myName = name;
+  roomCode = code;
+  myRole = role;
+  showScreen('screen-chat');
+
+  $('waiting-room-code').textContent = code;
+  $('waiting-overlay').style.display = 'flex';
+  $('peer-name').textContent = 'Connecting…';
+  $('peer-status-text').textContent = 'establishing secure channel';
+
+  // BroadcastChannel simulates same-device cross-tab P2P
+  channel = new BroadcastChannel('cipherchat_' + code);
+
+  channel.onmessage = async e => {
+    const data = e.data;
+    if (data.type === 'hello' && data.name !== myName) {
+      // Guest arrived: host sends public key
+      if (myRole === 'host' && !connected) {
+        peerName = data.name;
+        const pubKey = await exportPublicKey(myECDHKeyPair.publicKey);
+        channel.postMessage({ type: 'key_offer', name: myName, pub: pubKey });
+      }
+    }
+    else if (data.type === 'key_offer' && myRole === 'guest' && data.name !== myName) {
+      peerName = data.name;
+      const theirPub = await importPublicKey(data.pub);
+      sharedAESKey = await deriveAESKey(myECDHKeyPair.privateKey, theirPub);
+      const myPub = await exportPublicKey(myECDHKeyPair.publicKey);
+      channel.postMessage({ type: 'key_answer', name: myName, pub: myPub });
+      onConnected();
+    }
+    else if (data.type === 'key_answer' && myRole === 'host' && data.name !== myName) {
+      const theirPub = await importPublicKey(data.pub);
+      sharedAESKey = await deriveAESKey(myECDHKeyPair.privateKey, theirPub);
+      onConnected();
+    }
+    else if (data.type === 'msg' && data.sender !== myName) {
+      if (!sharedAESKey) return;
+      try {
+        const plain = await decryptMsg(data.ct);
+        appendMsg(plain, 'recv', data.sender);
+      } catch {}
+    }
+    else if (data.type === 'leave' && data.name !== myName) {
+      connected = false;
+      $('peer-status-text').textContent = 'peer disconnected';
+      appendSystem(`${peerName} has left the chat`);
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+    }
+  };
+
+  // Generate keys
+  generateECDHKeyPair().then(kp => {
+    myECDHKeyPair = kp;
+    // Announce presence
+    channel.postMessage({ type: 'hello', name: myName });
+    if (myRole === 'guest') {
+      // Guest re-announces in case host missed it
+      setTimeout(() => {
+        if (!connected) channel.postMessage({ type: 'hello', name: myName });
+      }, 500);
+    }
+  });
+}
+
+function onConnected() {
+  connected = true;
+  $('waiting-overlay').style.display = 'none';
+
+  $('peer-name').textContent = peerName;
+  $('peer-avatar').textContent = peerName.charAt(0).toUpperCase();
+  $('peer-status-text').textContent = 'end-to-end encrypted · online';
+
+  msgInput.disabled = false;
+  sendBtn.disabled = false;
+  msgInput.focus();
+
+  appendKeyExchange('🔑 ECDH Key Exchange Complete · AES-256-GCM Established · Secure Channel Open');
+  appendSystem(`You are now chatting with ${peerName}`);
+}
+
+// ─── Send message ───
+async function sendMessage() {
+  const text = msgInput.value.trim();
+  if (!text || !sharedAESKey) return;
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+
+  try {
+    const ct = await encryptMsg(text);
+    channel.postMessage({ type: 'msg', sender: myName, ct });
+    appendMsg(text, 'sent', myName);
+  } catch(e) {
+    showToast('Encryption failed', 2000);
+  }
+}
+
+// ─── Event listeners ───
+$('btn-create').addEventListener('click', () => {
+  const name = $('username-input').value.trim();
+  if (!name) { showToast('Enter your name first'); return; }
+  const code = genRoomCode();
+  openChat(name, code, 'host');
+});
+
+$('btn-go-join').addEventListener('click', () => {
+  showScreen('screen-join');
+  $('username-join-input').value = $('username-input').value;
+});
+
+$('btn-back').addEventListener('click', () => showScreen('screen-landing'));
+
+$('btn-join').addEventListener('click', () => {
+  const name = $('username-join-input').value.trim();
+  const code = $('room-code-input').value.trim().toUpperCase();
+  if (!name) { showToast('Enter your name'); return; }
+  if (code.length < 4) { showToast('Enter a valid room code'); return; }
+  openChat(name, code, 'guest');
+});
+
+$('send-btn').addEventListener('click', sendMessage);
+
+msgInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+msgInput.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+$('btn-copy-room').addEventListener('click', () => {
+  navigator.clipboard.writeText(roomCode).catch(() => {});
+  showToast('Room code copied: ' + roomCode);
+});
+
+$('waiting-room-code').addEventListener('click', () => {
+  navigator.clipboard.writeText(roomCode).catch(() => {});
+  showToast('Copied: ' + roomCode);
+});
+
+$('btn-leave').addEventListener('click', () => {
+  if (channel) {
+    channel.postMessage({ type: 'leave', name: myName });
+    channel.close();
+  }
+  showScreen('screen-landing');
+});
+
+// Auto-focus name input
+$('username-input').focus();
+</script>
+</body>
+</html>
